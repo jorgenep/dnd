@@ -1,5 +1,7 @@
 # D&D 5e Virtual Tabletop (VTT)
 
+> Self-hosted real-time VTT for D&D 5e — no cloud, no subscription, runs entirely on your LAN.
+
 A self-hosted, real-time Virtual Tabletop for D&D 5e built with Node.js, Express, and Socket.io. No cloud dependencies, no database — everything stored as flat files.
 
 ---
@@ -196,50 +198,46 @@ vtt/
 
 ---
 
-## Setup
+## Running the Server
+
+### Option A — Docker (recommended for Unraid / NAS)
+
+See [Running on Unraid](#running-on-unraid) below for step-by-step Unraid instructions.
+
+**Quick start with Docker Compose:**
 
 ```bash
-cd vtt
-npm install
-node server/index.js      # development
-# or
-pm2 start ecosystem.config.js   # production (cluster mode)
+# 1. Clone or copy the vtt/ folder to your server
+# 2. Edit SESSION_SECRET in docker-compose.yml (see environment section)
+docker compose up -d
 ```
 
-Environment variables:
-- `SESSION_SECRET` — session signing secret (required in production)
-- `PORT` — HTTP port (default 3000)
+The app is then available at `http://<server-ip>:3000`.
 
-The `data/` directory and subdirectories are created automatically on first run.
-
-
-
-- [Node.js](https://nodejs.org/) v18 or newer
-- npm (included with Node.js)
+All persistent data (`data/` and `logs/`) is mounted from the host directory so it survives container updates.
 
 ---
 
-## Setup
+### Option B — Node.js directly
 
-### 1. Install dependencies
+#### 1. Install dependencies
 
 ```bash
 cd vtt
 npm install
 ```
 
-### 2. Configure environment
+#### 2. Configure environment
 
-Copy or edit `.env`:
+Edit `.env`:
 
 ```
 PORT=3000
-SESSION_SECRET=<long random hex string — generate with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))">
+SESSION_SECRET=<long random hex string>
+# Generate one: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 ```
 
-`SESSION_SECRET` is required. The server will not start without it.
-
-### 3. Start the server
+#### 3. Start the server
 
 ```bash
 npm start
@@ -252,13 +250,7 @@ D&D VTT listening on http://0.0.0.0:3000
 Open on this machine: http://localhost:3000
 ```
 
-For auto-restart during development:
-
-```bash
-npm run dev
-```
-
-### 4. PM2 (recommended for persistent hosting)
+#### 4. PM2 (optional — auto-restart on crash/reboot)
 
 ```bash
 npm install -g pm2
@@ -267,27 +259,140 @@ pm2 save
 pm2 startup   # follow the printed command to enable on boot
 ```
 
-To restart after updates:
-
 ```bash
-pm2 restart dnd-vtt
+pm2 restart dnd-vtt   # apply updates
 ```
 
 ---
 
-## Connecting from Another Device on the Network
+## Running on Unraid
 
-1. Find your server's IP address:
-   - **Linux**: `hostname -I`
-   - **Windows**: `ipconfig`
+Unraid can run this as a Docker container using the built-in Docker manager.
 
-2. On any device on the same network, open a browser and go to:
+### Step 1 — Build the image (on a machine with Docker)
 
-   ```
-   http://<SERVER-IP>:3000
-   ```
+If you have Docker installed on your desktop or another machine:
 
-   Example: `http://192.168.1.50:3000`
+```bash
+cd vtt
+docker build -t dnd-vtt:latest .
+docker save dnd-vtt:latest | gzip > dnd-vtt.tar.gz
+```
+
+Copy `dnd-vtt.tar.gz` to your Unraid server, then import it in Unraid's terminal:
+
+```bash
+docker load < /path/to/dnd-vtt.tar.gz
+```
+
+Alternatively, build directly in Unraid's terminal if Docker is available there.
+
+---
+
+### Step 2 — Create the data directory on your array
+
+In Unraid's terminal (or via the File Manager plugin):
+
+```bash
+mkdir -p /mnt/user/appdata/dnd-vtt/data/campaigns
+mkdir -p /mnt/user/appdata/dnd-vtt/data/characters
+mkdir -p /mnt/user/appdata/dnd-vtt/data/maps
+mkdir -p /mnt/user/appdata/dnd-vtt/data/tokens
+mkdir -p /mnt/user/appdata/dnd-vtt/data/sessions
+mkdir -p /mnt/user/appdata/dnd-vtt/data/settings
+mkdir -p /mnt/user/appdata/dnd-vtt/logs
+```
+
+If you have existing data (users, campaigns, etc.) copy your `data/` folder here:
+
+```bash
+cp -r /path/to/existing/data/* /mnt/user/appdata/dnd-vtt/data/
+```
+
+---
+
+### Step 3 — Add the container in Unraid's Docker UI
+
+1. Go to **Docker** tab → **Add Container**.
+2. Fill in:
+
+| Field | Value |
+|---|---|
+| **Name** | `dnd-vtt` |
+| **Repository** | `dnd-vtt:latest` |
+| **Network type** | `bridge` |
+| **Console shell** | `sh` |
+
+3. Add a **Port Mapping**:
+
+| Container Port | Host Port | Protocol |
+|---|---|---|
+| `3000` | `3000` | `TCP` |
+
+Change the host port if 3000 is already in use (e.g. use `8080`).
+
+4. Add **Path Mappings** (click "+ Add another Path"):
+
+| Name | Container Path | Host Path | Access Mode |
+|---|---|---|---|
+| Data | `/app/data` | `/mnt/user/appdata/dnd-vtt/data` | Read/Write |
+| Logs | `/app/logs` | `/mnt/user/appdata/dnd-vtt/logs` | Read/Write |
+
+5. Add **Environment Variables** (click "+ Add another Variable"):
+
+| Key | Value |
+|---|---|
+| `NODE_ENV` | `production` |
+| `PORT` | `3000` |
+| `SESSION_SECRET` | *(generate one — see below)* |
+
+**Generate a SESSION_SECRET** in Unraid's terminal:
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+Paste the output as the `SESSION_SECRET` value.
+
+6. Click **Apply**.
+
+---
+
+### Step 4 — Verify it's running
+
+In Unraid's Docker tab the container should show **green**. Click the container icon → **Logs** to see:
+
+```
+D&D VTT listening on http://0.0.0.0:3000
+```
+
+Open a browser on any device on your network:
+
+```
+http://<unraid-ip>:3000
+```
+
+---
+
+### Updating the container
+
+1. Rebuild the image with the new code (repeat Step 1).
+2. In Unraid's Docker tab, click the container → **Stop**.
+3. Click **Force Update** (or stop and remove, then re-add — your data is safe in the volume).
+4. Start the container again.
+
+Your `data/` folder is on the host — it is never touched during updates.
+
+---
+
+### Docker Compose alternative (for Unraid or any Docker host)
+
+Edit `docker-compose.yml` and set a real `SESSION_SECRET`, then:
+
+```bash
+cd /mnt/user/appdata/dnd-vtt
+docker compose up -d          # start
+docker compose pull && docker compose up -d   # update
+docker compose logs -f        # tail logs
+```
 
 ---
 
@@ -354,9 +459,13 @@ Characters are saved per-account as JSON files. Use the **Save** button or press
 
 ### 6. Fog of War
 
-- **Click any grid cell** (DM only) to toggle fog on/off.
-- Fogged cells appear **black** to players and semi-transparent to the DM.
+- Click **"🌫 Edit Fog"** in DM Controls to enter fog edit mode.
+- **Left-click and drag** over grid cells to fill fog (hide from players).
+- **Right-click and drag** to erase fog (reveal to players).
+- A dashed gold/red preview rectangle shows while dragging.
 - **"Clear All Fog"** removes all fog at once.
+- Fogged cells appear **black** to players and semi-transparent to the DM.
+- Click **"🌫 Edit Fog"** again to exit edit mode — fog cannot be changed while the button is inactive.
 
 ### 7. Dice Roller
 
