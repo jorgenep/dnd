@@ -1,0 +1,8 @@
+{
+  "displayName": "Gandalf",
+  "ui": {
+    "accentColor": "#8e44ad",
+    "bgStyle": "midnight",
+    "fontSize": 15
+  }
+}

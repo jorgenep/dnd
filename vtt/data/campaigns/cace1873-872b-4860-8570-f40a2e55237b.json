@@ -1,0 +1,11 @@
+{
+  "id": "cace1873-872b-4860-8570-f40a2e55237b",
+  "name": "Test Campaign",
+  "description": "desc",
+  "createdBy": "user-1",
+  "createdAt": "2026-05-03T19:22:48.341Z",
+  "updatedAt": "2026-05-03T19:22:48.341Z",
+  "members": [
+    "user-1"
+  ]
+}

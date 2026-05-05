@@ -1,0 +1,38 @@
+[
+  {
+    "id": "dd1ddaed-a175-4b5f-b499-3a65ee7000bd",
+    "username": "testuser",
+    "passwordHash": "$2b$12$73A5MERCMmc.Dyoahx967uftkFCUHgEM8EpWShOmTWY5xPJbpJMcq",
+    "createdAt": "2026-05-03T08:53:24.488Z"
+  },
+  {
+    "id": "d9c2a15e-de06-43cc-b582-122ad6b80cd0",
+    "username": "Kori144",
+    "passwordHash": "$2b$12$dcsGk7ikAfTA/3aeylshjeLc7WJnU0QdYh./ujyEK0nkrhgyr6OY6",
+    "createdAt": "2026-05-03T09:01:54.504Z"
+  },
+  {
+    "id": "b01f8e0a-2bc8-45db-8736-5d5ac7c0a98a",
+    "username": "ChisWona",
+    "passwordHash": "$2b$12$t.sk2zRHJH9lquzOHtg/2u102eN4SMFH8otFQi57xj.4oAFV0HROu",
+    "createdAt": "2026-05-03T18:55:54.383Z"
+  },
+  {
+    "id": "9c39d9ce-c635-428f-9fe7-92ebe7df39a6",
+    "username": "ctest_1777846744",
+    "passwordHash": "$2b$12$vBEduWqGdFv.km0I8zvkF.xUHwYbYoC2fCWYoFS2D31ue1Zfj6lcW",
+    "createdAt": "2026-05-03T22:19:04.341Z"
+  },
+  {
+    "id": "521ac91b-f54d-482b-916d-bc9a8d64a979",
+    "username": "tlogin99",
+    "passwordHash": "$2b$12$AmN5Qo0lYvI50A88PGrW5eq6CbTo/AVxhVTRNVH7WYHZCKj3KqGiy",
+    "createdAt": "2026-05-05T20:21:30.125Z"
+  },
+  {
+    "id": "d5a006a4-f9c9-4909-9b32-0e48c6caa2ea",
+    "username": "camptest99",
+    "passwordHash": "$2b$12$KlxxsRxW8Fx2it6ezRI5ye3gPY0Zm1orZ19wP03khLaWBYGpNJZIW",
+    "createdAt": "2026-05-05T20:25:13.909Z"
+  }
+]

@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Uploaded user content — large binary files, don't commit
+data/maps/*
+data/pdfs/*
+data/tokens/*
+
+# Keep the directory structure with placeholder files
+!data/maps/.gitkeep
+!data/pdfs/.gitkeep
+!data/tokens/.gitkeep
+
+# Environment / secrets
+.env
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db

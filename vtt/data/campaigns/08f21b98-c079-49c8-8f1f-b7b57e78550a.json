@@ -1,0 +1,11 @@
+{
+  "id": "08f21b98-c079-49c8-8f1f-b7b57e78550a",
+  "name": "Test Campaign",
+  "description": "test",
+  "createdBy": "d5a006a4-f9c9-4909-9b32-0e48c6caa2ea",
+  "createdAt": "2026-05-05T20:25:13.920Z",
+  "updatedAt": "2026-05-05T20:25:13.920Z",
+  "members": [
+    "d5a006a4-f9c9-4909-9b32-0e48c6caa2ea"
+  ]
+}

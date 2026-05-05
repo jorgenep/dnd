@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>D&amp;D VTT</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div id="js-error-banner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#c0392b;color:#fff;padding:.5rem 1rem;font-size:.85rem;font-family:monospace;word-break:break-all"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  AUTH MODAL  (login / register)                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="modal-auth" class="modal-overlay active">
+  <div class="modal">
+    <h2>⚔ D&amp;D VTT</h2>
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="tab-auth-login">Sign In</button>
+      <button class="tab-btn" data-tab="tab-auth-register">Register</button>
+    </div>
+
+    <!-- Login -->
+    <div id="tab-auth-login" class="tab-content active">
+      <div class="form-group">
+        <label for="auth-login-user">Username</label>
+        <input id="auth-login-user" type="text" maxlength="32" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="auth-login-pass">Password</label>
+        <input id="auth-login-pass" type="password" maxlength="128" autocomplete="current-password" />
+      </div>
+      <div id="auth-login-error" class="error-msg hidden"></div>
+      <button id="btn-auth-login" class="btn btn-primary" style="width:100%">Sign In</button>
+    </div>
+
+    <!-- Register -->
+    <div id="tab-auth-register" class="tab-content">
+      <div class="form-group">
+        <label for="auth-reg-user">Username <span class="text-muted">(3-32 chars, letters/numbers/_/-)</span></label>
+        <input id="auth-reg-user" type="text" maxlength="32" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label for="auth-reg-pass">Password <span class="text-muted">(min 6 chars)</span></label>
+        <input id="auth-reg-pass" type="password" maxlength="128" autocomplete="new-password" />
+      </div>
+      <div class="form-group">
+        <label for="auth-reg-pass2">Confirm Password</label>
+        <input id="auth-reg-pass2" type="password" maxlength="128" autocomplete="new-password" />
+      </div>
+      <div id="auth-reg-error" class="error-msg hidden"></div>
+      <button id="btn-auth-register" class="btn btn-primary" style="width:100%">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  CAMPAIGNS LOBBY                                                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="modal-campaigns" class="modal-overlay">
+  <div class="modal modal-campaigns">
+
+    <div class="campaigns-header">
+      <div>
+        <h2 style="margin:0">⚔ My Campaigns</h2>
+        <p class="modal-sub" style="margin:.25rem 0 0">Select a campaign to enter or create a new one.</p>
+      </div>
+      <button id="btn-campaigns-logout" class="btn btn-ghost btn-sm">Log Out</button>
+    </div>
+
+    <!-- Campaign search -->
+    <div class="campaigns-search-wrap">
+      <input id="campaign-search" type="text" maxlength="64" placeholder="🔍 Filter campaigns…" />
+    </div>
+
+    <!-- Campaign grid -->
+    <div id="campaign-list" class="campaign-list">
+      <div class="campaign-loading">Loading campaigns…</div>
+    </div>
+
+    <!-- Bottom actions row -->
+    <div class="campaigns-actions">
+
+      <!-- Create -->
+      <div class="campaigns-action-card">
+        <h3 class="campaigns-action-title">✦ New Campaign</h3>
+        <div class="form-group">
+          <label for="campaign-new-name">Campaign Name</label>
+          <input id="campaign-new-name" type="text" maxlength="64" placeholder="The Lost Mines…" />
+        </div>
+        <div class="form-group">
+          <label for="campaign-new-desc">Description <span class="text-muted">(optional)</span></label>
+          <input id="campaign-new-desc" type="text" maxlength="256" placeholder="Adventure begins at Phandalin…" />
+        </div>
+        <div id="campaign-create-error" class="error-msg hidden"></div>
+        <button id="btn-campaign-create" class="btn btn-primary btn-sm" style="width:100%">Create Campaign</button>
+      </div>
+
+      <!-- Join by code -->
+      <div class="campaigns-action-card">
+        <h3 class="campaigns-action-title">🔑 Join by Code</h3>
+        <p class="settings-hint">Enter a campaign ID shared by your DM.</p>
+        <div class="form-group">
+          <label for="campaign-join-code">Campaign ID</label>
+          <input id="campaign-join-code" type="text" maxlength="36" placeholder="xxxxxxxx-xxxx-xxxx-…" />
+        </div>
+        <div id="campaign-join-error" class="error-msg hidden"></div>
+        <button id="btn-campaign-join-code" class="btn btn-primary btn-sm" style="width:100%">Join Campaign</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  SESSION JOIN MODAL  (display name + DM toggle)                        -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="modal-login" class="modal-overlay">
+  <div class="modal">
+    <h2>Join Session</h2>
+    <p class="modal-sub">Joining: <strong id="login-campaign-name" style="color:var(--accent)">…</strong></p>
+    <div class="form-group">
+      <label for="login-name">Display Name</label>
+      <input id="login-name" type="text" maxlength="32" autocomplete="off" />
+    </div>
+    <div class="form-group checkbox-group">
+      <label>
+        <input id="login-dm" type="checkbox" />
+        I am the Dungeon Master
+      </label>
+    </div>
+    <div id="login-error" class="error-msg hidden"></div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.5rem">
+      <button id="btn-login-back" class="btn btn-ghost btn-sm">← Back</button>
+      <button id="btn-login" class="btn btn-primary">Enter Session</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  TOKEN ADD MODAL (DM)                                                   -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="modal-token" class="modal-overlay">
+  <div class="modal">
+    <h2>Add Token</h2>
+    <div class="form-group">
+      <label for="token-label">Label</label>
+      <input id="token-label" type="text" maxlength="24" placeholder="Goblin" />
+    </div>
+    <div class="form-group">
+      <label for="token-hp">HP</label>
+      <input id="token-hp" type="number" min="0" max="9999" />
+    </div>
+    <div class="form-group">
+      <label for="token-ac">AC</label>
+      <input id="token-ac" type="number" min="0" max="40" />
+    </div>
+    <div class="form-group">
+      <label for="token-size">Size</label>
+      <select id="token-size">
+        <option value="1">Medium (1×1)</option>
+        <option value="2">Large (2×2)</option>
+        <option value="3">Huge (3×3)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="token-image">Token Image (optional)</label>
+      <input id="token-image" type="file" accept="image/*" />
+    </div>
+    <div class="modal-footer">
+      <button id="btn-token-cancel" class="btn btn-ghost">Cancel</button>
+      <button id="btn-token-add" class="btn btn-primary">Add Token</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  SETTINGS MODAL                                                         -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="modal-settings" class="modal-overlay">
+  <div class="modal modal-settings">
+
+    <div class="settings-header">
+      <h2 style="margin:0">⚙ Settings</h2>
+      <button id="btn-settings-close" class="btn btn-ghost btn-sm">✕ Close</button>
+    </div>
+
+    <div class="settings-tabs">
+      <button class="settings-tab active" data-tab="settings-profile">Profile</button>
+      <button class="settings-tab" data-tab="settings-appearance">Appearance</button>
+    </div>
+
+    <div class="settings-body">
+
+      <!-- Profile -->
+      <div id="settings-profile" class="settings-section active">
+        <div class="sheet-section-label">Display Name</div>
+        <p class="settings-hint">Shown in the player list. Defaults to your username if left empty.</p>
+        <div class="form-group">
+          <label for="settings-display-name">Display Name</label>
+          <input id="settings-display-name" type="text" maxlength="32" placeholder="Leave blank to use username" />
+        </div>
+        <div id="settings-profile-msg"></div>
+        <button id="btn-settings-save-profile" class="btn btn-primary btn-sm">Save Name</button>
+
+        <hr class="sheet-divider" style="margin-top:1.5rem" />
+        <div class="sheet-section-label">Change Password</div>
+        <div class="form-group">
+          <label for="settings-current-pass">Current Password</label>
+          <input id="settings-current-pass" type="password" maxlength="128" autocomplete="current-password" />
+        </div>
+        <div class="form-group">
+          <label for="settings-new-pass">New Password <span class="text-muted">(min 6 chars)</span></label>
+          <input id="settings-new-pass" type="password" maxlength="128" autocomplete="new-password" />
+        </div>
+        <div class="form-group">
+          <label for="settings-confirm-pass">Confirm New Password</label>
+          <input id="settings-confirm-pass" type="password" maxlength="128" autocomplete="new-password" />
+        </div>
+        <div id="settings-pass-msg"></div>
+        <button id="btn-settings-save-pass" class="btn btn-primary btn-sm">Change Password</button>
+      </div>
+
+      <!-- Appearance -->
+      <div id="settings-appearance" class="settings-section">
+        <div class="sheet-section-label">Accent Color</div>
+        <p class="settings-hint">Used for highlights, buttons, and active elements. Changes preview live.</p>
+        <div class="accent-swatches">
+          <div class="accent-swatch active" data-color="#c9a84c" style="background:#c9a84c" title="Gold"></div>
+          <div class="accent-swatch" data-color="#c0392b" style="background:#c0392b" title="Crimson"></div>
+          <div class="accent-swatch" data-color="#2980b9" style="background:#2980b9" title="Sapphire"></div>
+          <div class="accent-swatch" data-color="#27ae60" style="background:#27ae60" title="Emerald"></div>
+          <div class="accent-swatch" data-color="#8e44ad" style="background:#8e44ad" title="Amethyst"></div>
+          <div class="accent-swatch" data-color="#95a5a6" style="background:#95a5a6" title="Silver"></div>
+        </div>
+        <div class="form-group" style="margin-top:.75rem">
+          <label for="settings-accent-picker">Custom Color</label>
+          <input id="settings-accent-picker" type="color" value="#c9a84c" />
+        </div>
+
+        <hr class="sheet-divider" />
+        <div class="sheet-section-label">Background Style</div>
+        <div class="bg-style-grid">
+          <button class="bg-style-btn active" data-style="default">
+            <span class="bg-style-preview" style="background:linear-gradient(135deg,#1a1a2e,#16213e)"></span>
+            <span>Dark Navy</span>
+          </button>
+          <button class="bg-style-btn" data-style="midnight">
+            <span class="bg-style-preview" style="background:linear-gradient(135deg,#0a0a0a,#111111)"></span>
+            <span>Midnight</span>
+          </button>
+          <button class="bg-style-btn" data-style="slate">
+            <span class="bg-style-preview" style="background:linear-gradient(135deg,#1a1a22,#1f1f2a)"></span>
+            <span>Slate</span>
+          </button>
+          <button class="bg-style-btn" data-style="forest">
+            <span class="bg-style-preview" style="background:linear-gradient(135deg,#0a1f0a,#0f2a0f)"></span>
+            <span>Forest</span>
+          </button>
+        </div>
+
+        <hr class="sheet-divider" />
+        <div class="sheet-section-label">Font Size</div>
+        <div class="fontsize-row">
+          <span class="fontsize-bound">12</span>
+          <input id="settings-fontsize" type="range" min="12" max="20" step="1" value="14" />
+          <span class="fontsize-bound">20</span>
+          <span id="settings-fontsize-val" class="fontsize-current">14px</span>
+        </div>
+
+        <div id="settings-ui-msg" style="margin-top:.75rem"></div>
+        <div style="margin-top:1rem;display:flex;gap:.75rem;align-items:center">
+          <button id="btn-settings-save-ui" class="btn btn-primary btn-sm">Save Appearance</button>
+          <span class="settings-hint" style="margin:0">Changes preview live — save to persist across sessions.</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  CHARACTER SHEET BUILDER  (full D&D 5e sheet)                          -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="modal-sheet" class="modal-overlay">
+  <div class="modal modal-sheet">
+
+    <!-- Header -->
+    <div class="sheet-header">
+      <div class="sheet-header-left">
+        <h2 style="margin:0">Character Sheet</h2>
+        <div id="sheet-char-list-wrap" style="display:flex;align-items:center;gap:.5rem;margin-top:.4rem">
+          <select id="sheet-char-select" class="sheet-select"></select>
+          <button id="btn-sheet-new" class="btn btn-sm">+ New</button>
+          <button id="btn-sheet-delete" class="btn btn-sm btn-warn">Delete</button>
+        </div>
+      </div>
+      <button id="btn-sheet-close" class="btn btn-ghost btn-sm sheet-close-btn">✕ Close</button>
+    </div>
+
+    <!-- Section Tabs -->
+    <div class="sheet-tabs">
+      <button class="sheet-tab active" data-section="sec-core">Core</button>
+      <button class="sheet-tab" data-section="sec-abilities">Abilities</button>
+      <button class="sheet-tab" data-section="sec-combat">Combat</button>
+      <button class="sheet-tab" data-section="sec-attacks">Attacks</button>
+      <button class="sheet-tab" data-section="sec-spells">Spells</button>
+      <button class="sheet-tab" data-section="sec-equipment">Equipment</button>
+      <button class="sheet-tab" data-section="sec-features">Features</button>
+      <button class="sheet-tab" data-section="sec-journal">Journal</button>
+    </div>
+
+    <!-- Scrollable body -->
+    <div class="sheet-body">
+
+      <!-- ── CORE ───────────────────────────────────────────────────── -->
+      <div id="sec-core" class="sheet-section active">
+        <div class="sheet-grid-3">
+          <div class="form-group sg-span3">
+            <label>Character Name *</label>
+            <input id="sc-name" type="text" maxlength="64" placeholder="Elara Brightweave" />
+          </div>
+          <div class="form-group sg-span3 portrait-wrap">
+            <label>Portrait</label>
+            <div style="display:flex;align-items:center;gap:1rem">
+              <img id="sc-portrait-img" src="" alt="" style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--border);display:none" />
+              <input id="sc-portrait" type="file" accept="image/*" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Class</label>
+            <input id="sc-class" type="text" maxlength="64" placeholder="Wizard" />
+          </div>
+          <div class="form-group">
+            <label>Subclass</label>
+            <input id="sc-subclass" type="text" maxlength="64" placeholder="School of Evocation" />
+          </div>
+          <div class="form-group">
+            <label>Level</label>
+            <input id="sc-level" type="number" min="1" max="20" value="1" />
+          </div>
+          <div class="form-group">
+            <label>Race / Species</label>
+            <input id="sc-race" type="text" maxlength="64" placeholder="High Elf" />
+          </div>
+          <div class="form-group">
+            <label>Background</label>
+            <input id="sc-background" type="text" maxlength="64" placeholder="Sage" />
+          </div>
+          <div class="form-group">
+            <label>Alignment</label>
+            <select id="sc-alignment" class="sheet-select">
+              <option value="">— choose —</option>
+              <option>Lawful Good</option><option>Neutral Good</option><option>Chaotic Good</option>
+              <option>Lawful Neutral</option><option>True Neutral</option><option>Chaotic Neutral</option>
+              <option>Lawful Evil</option><option>Neutral Evil</option><option>Chaotic Evil</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Experience Points</label>
+            <input id="sc-xp" type="number" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Player Name</label>
+            <input id="sc-player" type="text" maxlength="64" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:.5rem">
+          <label>
+            <input id="sc-inspiration" type="checkbox" /> Inspiration
+          </label>
+        </div>
+        <div class="sheet-divider"></div>
+        <h3 class="sheet-section-label">Proficiency &amp; Passive Senses</h3>
+        <div class="sheet-grid-3">
+          <div class="form-group">
+            <label>Proficiency Bonus</label>
+            <input id="sc-prof-bonus" type="number" min="2" max="6" value="2" />
+          </div>
+          <div class="form-group">
+            <label>Passive Perception</label>
+            <input id="sc-passive-perc" type="number" readonly class="readonly-field" />
+          </div>
+          <div class="form-group">
+            <label>Passive Investigation</label>
+            <input id="sc-passive-inv" type="number" readonly class="readonly-field" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Proficiencies &amp; Languages</label>
+          <textarea id="sc-prof-lang" class="sheet-textarea" rows="4" placeholder="Languages: Common, Elvish, Draconic&#10;Armor: Light&#10;Weapons: Simple weapons, longswords, shortbows&#10;Tools: Thieves' tools"></textarea>
+        </div>
+      </div>
+
+      <!-- ── ABILITIES ──────────────────────────────────────────────── -->
+      <div id="sec-abilities" class="sheet-section">
+        <div class="ability-grid">
+          <div class="ability-block" data-ability="str">
+            <div class="ability-label">STR</div>
+            <input class="ability-score" id="sa-str" type="number" min="1" max="30" value="10" />
+            <div class="ability-mod" id="sm-str">+0</div>
+          </div>
+          <div class="ability-block" data-ability="dex">
+            <div class="ability-label">DEX</div>
+            <input class="ability-score" id="sa-dex" type="number" min="1" max="30" value="10" />
+            <div class="ability-mod" id="sm-dex">+0</div>
+          </div>
+          <div class="ability-block" data-ability="con">
+            <div class="ability-label">CON</div>
+            <input class="ability-score" id="sa-con" type="number" min="1" max="30" value="10" />
+            <div class="ability-mod" id="sm-con">+0</div>
+          </div>
+          <div class="ability-block" data-ability="int">
+            <div class="ability-label">INT</div>
+            <input class="ability-score" id="sa-int" type="number" min="1" max="30" value="10" />
+            <div class="ability-mod" id="sm-int">+0</div>
+          </div>
+          <div class="ability-block" data-ability="wis">
+            <div class="ability-label">WIS</div>
+            <input class="ability-score" id="sa-wis" type="number" min="1" max="30" value="10" />
+            <div class="ability-mod" id="sm-wis">+0</div>
+          </div>
+          <div class="ability-block" data-ability="cha">
+            <div class="ability-label">CHA</div>
+            <input class="ability-score" id="sa-cha" type="number" min="1" max="30" value="10" />
+            <div class="ability-mod" id="sm-cha">+0</div>
+          </div>
+        </div>
+
+        <div class="sheet-divider"></div>
+
+        <div class="two-col-layout">
+          <!-- Saving Throws -->
+          <div>
+            <h3 class="sheet-section-label">Saving Throws</h3>
+            <div class="skill-list" id="saving-throw-list">
+              <!-- rendered by JS -->
+            </div>
+          </div>
+          <!-- Skills -->
+          <div>
+            <h3 class="sheet-section-label">Skills</h3>
+            <div class="skill-list" id="skill-list">
+              <!-- rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── COMBAT ─────────────────────────────────────────────────── -->
+      <div id="sec-combat" class="sheet-section">
+        <div class="sheet-grid-3">
+          <div class="form-group">
+            <label>Armor Class</label>
+            <input id="sc-ac" type="number" min="1" max="30" value="10" class="big-stat" />
+          </div>
+          <div class="form-group">
+            <label>Initiative</label>
+            <input id="sc-initiative" type="number" value="0" class="big-stat" readonly class="readonly-field" />
+          </div>
+          <div class="form-group">
+            <label>Speed (ft)</label>
+            <input id="sc-speed" type="number" min="0" max="999" value="30" class="big-stat" />
+          </div>
+        </div>
+        <div class="sheet-grid-3">
+          <div class="form-group">
+            <label>Max HP</label>
+            <input id="sc-max-hp" type="number" min="0" max="9999" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Current HP</label>
+            <input id="sc-current-hp" type="number" min="0" max="9999" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Temporary HP</label>
+            <input id="sc-temp-hp" type="number" min="0" max="9999" value="0" />
+          </div>
+        </div>
+        <div class="sheet-grid-3">
+          <div class="form-group">
+            <label>Hit Dice Type</label>
+            <select id="sc-hit-dice-type" class="sheet-select">
+              <option>d6</option><option selected>d8</option><option>d10</option><option>d12</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Hit Dice Remaining</label>
+            <input id="sc-hit-dice-cur" type="number" min="0" max="20" value="1" />
+          </div>
+          <div class="form-group">
+            <label>Hit Dice Total</label>
+            <input id="sc-hit-dice-total" type="number" min="0" max="20" value="1" readonly class="readonly-field" />
+          </div>
+        </div>
+        <div class="sheet-divider"></div>
+        <h3 class="sheet-section-label">Death Saves</h3>
+        <div style="display:flex;gap:2rem;align-items:center;flex-wrap:wrap">
+          <div>
+            <span class="ds-label">Successes</span>
+            <div class="ds-boxes" id="ds-success">
+              <input type="checkbox" class="ds-check" data-ds="success" /> 
+              <input type="checkbox" class="ds-check" data-ds="success" /> 
+              <input type="checkbox" class="ds-check" data-ds="success" />
+            </div>
+          </div>
+          <div>
+            <span class="ds-label">Failures</span>
+            <div class="ds-boxes" id="ds-fail">
+              <input type="checkbox" class="ds-check" data-ds="fail" /> 
+              <input type="checkbox" class="ds-check" data-ds="fail" /> 
+              <input type="checkbox" class="ds-check" data-ds="fail" />
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sheet-section-label" style="margin-top:1.2rem">Conditions</h3>
+        <div class="conditions-grid" id="sheet-conditions"></div>
+
+        <div style="display:flex;gap:.5rem;margin-top:1.2rem">
+          <button id="btn-short-rest" class="btn btn-sm">Short Rest</button>
+          <button id="btn-long-rest" class="btn btn-sm btn-warn">Long Rest</button>
+        </div>
+      </div>
+
+      <!-- ── ATTACKS ────────────────────────────────────────────────── -->
+      <div id="sec-attacks" class="sheet-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+          <h3 class="sheet-section-label" style="margin:0">Attacks &amp; Spellcasting</h3>
+          <button id="btn-add-attack" class="btn btn-sm">+ Add Attack</button>
+        </div>
+        <div class="attack-table-wrap">
+          <table class="attack-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Atk Bonus</th>
+                <th>Damage / Type</th>
+                <th>Range</th>
+                <th>Notes</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="attack-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── SPELLS ─────────────────────────────────────────────────── -->
+      <div id="sec-spells" class="sheet-section">
+        <div class="sheet-grid-3">
+          <div class="form-group">
+            <label>Spellcasting Class</label>
+            <input id="sp-class" type="text" maxlength="64" placeholder="Wizard" />
+          </div>
+          <div class="form-group">
+            <label>Spellcasting Ability</label>
+            <select id="sp-ability" class="sheet-select">
+              <option value="int">Intelligence</option>
+              <option value="wis">Wisdom</option>
+              <option value="cha">Charisma</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Spell Save DC</label>
+            <input id="sp-save-dc" type="number" readonly class="readonly-field" />
+          </div>
+          <div class="form-group">
+            <label>Spell Attack Bonus</label>
+            <input id="sp-atk-bonus" type="number" readonly class="readonly-field" />
+          </div>
+        </div>
+        <div class="sheet-divider"></div>
+        <h3 class="sheet-section-label">Spell Slots</h3>
+        <div class="spell-slot-grid" id="spell-slot-grid">
+          <!-- rendered by JS -->
+        </div>
+        <div class="sheet-divider"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+          <h3 class="sheet-section-label" style="margin:0">Known / Prepared Spells</h3>
+          <button id="btn-add-spell" class="btn btn-sm">+ Add Spell</button>
+        </div>
+        <div class="spell-list-wrap">
+          <table class="spell-table">
+            <thead>
+              <tr>
+                <th>✓</th><th>Lvl</th><th>Name</th><th>School</th>
+                <th>Cast Time</th><th>Range</th><th>Duration</th><th>Conc</th><th>Ritual</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="spell-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── EQUIPMENT ──────────────────────────────────────────────── -->
+      <div id="sec-equipment" class="sheet-section">
+        <h3 class="sheet-section-label">Currency</h3>
+        <div class="currency-row">
+          <div class="currency-box"><span class="currency-label cp">CP</span><input id="eq-cp" type="number" min="0" value="0" /></div>
+          <div class="currency-box"><span class="currency-label sp">SP</span><input id="eq-sp" type="number" min="0" value="0" /></div>
+          <div class="currency-box"><span class="currency-label ep">EP</span><input id="eq-ep" type="number" min="0" value="0" /></div>
+          <div class="currency-box"><span class="currency-label gp">GP</span><input id="eq-gp" type="number" min="0" value="0" /></div>
+          <div class="currency-box"><span class="currency-label pp">PP</span><input id="eq-pp" type="number" min="0" value="0" /></div>
+        </div>
+        <div class="sheet-divider"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+          <h3 class="sheet-section-label" style="margin:0">Equipment</h3>
+          <div style="display:flex;gap:.4rem;align-items:center">
+            <span id="eq-weight-total" class="text-muted" style="font-size:.8rem"></span>
+            <button id="btn-add-equip" class="btn btn-sm">+ Add Item</button>
+          </div>
+        </div>
+        <div class="equip-table-wrap">
+          <table class="equip-table">
+            <thead>
+              <tr>
+                <th>Eq</th><th>Name</th><th>Qty</th><th>Wt (lb)</th><th>Value</th><th>Notes</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="equip-rows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── FEATURES ───────────────────────────────────────────────── -->
+      <div id="sec-features" class="sheet-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+          <h3 class="sheet-section-label" style="margin:0">Features &amp; Traits</h3>
+          <button id="btn-add-feature" class="btn btn-sm">+ Add Feature</button>
+        </div>
+        <div id="feature-list"></div>
+      </div>
+
+      <!-- ── JOURNAL ────────────────────────────────────────────────── -->
+      <div id="sec-journal" class="sheet-section">
+        <div class="two-col-layout">
+          <div>
+            <div class="form-group">
+              <label>Personality Traits</label>
+              <textarea id="j-traits" class="sheet-textarea" rows="3" placeholder="I am always calm, no matter the situation..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Ideals</label>
+              <textarea id="j-ideals" class="sheet-textarea" rows="3" placeholder="Greater good. It is each person's responsibility..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Bonds</label>
+              <textarea id="j-bonds" class="sheet-textarea" rows="3" placeholder="I will do anything to protect those close to me..."></textarea>
+            </div>
+            <div class="form-group">
+              <label>Flaws</label>
+              <textarea id="j-flaws" class="sheet-textarea" rows="3" placeholder="I have trouble trusting those in power..."></textarea>
+            </div>
+          </div>
+          <div>
+            <h3 class="sheet-section-label">Appearance</h3>
+            <div class="sheet-grid-2">
+              <div class="form-group"><label>Age</label><input id="j-age" type="text" maxlength="32" /></div>
+              <div class="form-group"><label>Height</label><input id="j-height" type="text" maxlength="32" /></div>
+              <div class="form-group"><label>Weight</label><input id="j-weight" type="text" maxlength="32" /></div>
+              <div class="form-group"><label>Eyes</label><input id="j-eyes" type="text" maxlength="32" /></div>
+              <div class="form-group"><label>Skin</label><input id="j-skin" type="text" maxlength="32" /></div>
+              <div class="form-group"><label>Hair</label><input id="j-hair" type="text" maxlength="32" /></div>
+            </div>
+            <div class="form-group">
+              <label>Appearance Notes</label>
+              <textarea id="j-appearance" class="sheet-textarea" rows="3"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Allies &amp; Organizations</label>
+              <textarea id="j-allies" class="sheet-textarea" rows="3"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="sheet-divider"></div>
+        <div class="form-group">
+          <label>Backstory</label>
+          <textarea id="j-backstory" class="sheet-textarea" rows="6" placeholder="Write your character's history here..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="j-notes" class="sheet-textarea" rows="6" placeholder="Session notes, quest log, reminders..."></textarea>
+        </div>
+      </div>
+
+    </div><!-- /sheet-body -->
+
+    <!-- Footer -->
+    <div class="sheet-footer">
+      <div id="sheet-save-status" class="text-muted" style="font-size:.8rem"></div>
+      <div style="display:flex;gap:.5rem">
+        <button id="btn-sheet-apply" class="btn btn-ghost">Apply to VTT Token</button>
+        <button id="btn-sheet-save" class="btn btn-primary">Save Character</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<!--  MAIN APP                                                               -->
+<!-- ═══════════════════════════════════════════════════════════════════════ -->
+<div id="app" class="hidden">
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-title">⚔ D&amp;D VTT</div>
+    <div id="topbar-campaign" class="topbar-campaign"></div>
+    <div id="topbar-role" class="topbar-role"></div>
+    <div class="topbar-actions">
+      <div id="session-timer" class="session-timer" title="Session timer">00:00:00</div>
+      <span id="topbar-user" class="topbar-user"></span>
+      <button id="btn-fullscreen" class="btn btn-sm btn-ghost" title="Toggle Fullscreen">⛶</button>
+      <div class="topbar-leave-wrap">
+        <button id="btn-leave-campaign" class="btn btn-sm btn-ghost" title="Back to campaign lobby">⛺ Campaigns</button>
+        <button id="btn-leave-campaign-perm" class="btn btn-sm btn-warn" title="Leave this campaign (removes you from member list)">🚪 Leave</button>
+      </div>
+      <button id="btn-settings" class="btn btn-sm btn-ghost" title="Settings">⚙</button>
+      <button id="btn-character" class="btn btn-sm">📜 Character</button>
+    </div>
+  </header>
+
+  <div class="main-layout">
+
+    <!-- ── LEFT SIDEBAR ──────────────────────────────────────────────────── -->
+    <aside class="sidebar">
+
+      <section class="sidebar-section" data-collapse-id="players">
+        <h3>Players <span id="player-count" class="badge">0</span></h3>
+        <ul id="player-list" class="player-list"></ul>
+      </section>
+
+      <section class="sidebar-section" id="char-summary-section" data-collapse-id="character">
+        <h3>My Character</h3>
+        <div id="char-summary" class="char-summary">
+          <span class="muted">No character set.</span>
+        </div>
+        <button id="btn-open-sheet" class="btn btn-sm" style="margin-top:.4rem;width:100%">Open Full Sheet</button>
+      </section>
+
+      <section class="sidebar-section" data-collapse-id="player-notes">
+        <h3>📝 My Notes</h3>
+        <textarea id="player-notes" class="sheet-textarea" rows="5" placeholder="Private session notes…" style="resize:vertical"></textarea>
+        <span id="player-notes-status" class="text-muted" style="font-size:.72rem;margin-top:.2rem;display:block"></span>
+      </section>
+
+      <section class="sidebar-section dm-only hidden" id="dm-controls" data-collapse-id="dm-controls">
+        <h3>DM Controls</h3>
+        <div class="dm-controls-grid">
+          <div class="form-group">
+            <label>Battle Map</label>
+            <input id="map-file" type="file" accept="image/*" />
+          </div>
+          <button id="btn-add-token" class="btn btn-sm">+ Add Token</button>
+          <button id="btn-fog-edit" class="btn btn-sm" title="Toggle fog of war edit mode — drag to fill, right-drag to erase">🌫 Edit Fog</button>
+          <button id="btn-fog-clear" class="btn btn-sm btn-warn">Clear All Fog</button>
+          <button id="btn-map-library" class="btn btn-sm">🗺 Map Library</button>
+          <button id="btn-request-roll" class="btn btn-sm">🎲 Request Roll</button>
+          <button id="btn-ping" class="btn btn-sm">📍 Ping Map</button>
+          <button id="btn-export" class="btn btn-sm">⬇ Export</button>
+          <div class="fog-hint">Fog edit: drag to fill, right-drag to erase. Shift+drag = measure.</div>
+        </div>
+        <div class="form-group" style="margin-top:8px">
+          <label>Grid Size (px)</label>
+          <input id="grid-size" type="number" min="20" max="200" value="50" style="width:70px" />
+        </div>
+        <!-- Timer Controls -->
+        <div class="form-group" style="margin-top:8px">
+          <label>Session Timer</label>
+          <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+            <button id="btn-timer-start" class="btn btn-sm">▶ Start</button>
+            <button id="btn-timer-stop" class="btn btn-sm">⏸ Stop</button>
+            <button id="btn-timer-reset" class="btn btn-sm btn-warn">↺ Reset</button>
+          </div>
+        </div>
+        <!-- AoE Toolbar -->
+        <div class="form-group" style="margin-top:8px">
+          <label>AoE Overlay</label>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn btn-sm" data-aoe="circle">⬤ Circle</button>
+            <button class="btn btn-sm" data-aoe="cone">△ Cone</button>
+            <button class="btn btn-sm" data-aoe="line">— Line</button>
+            <button class="btn btn-sm" data-aoe="square">□ Square</button>
+            <button class="btn btn-sm btn-warn" id="btn-aoe-clear">✕ Clear</button>
+          </div>
+          <div class="fog-hint">Shift+drag to measure distance. Right-click token for options.</div>
+        </div>
+        <!-- DM Notes -->
+        <div class="form-group dm-notes-wrap" style="margin-top:10px">
+          <label>DM Notes (auto-saved)</label>
+          <textarea id="dm-notes" rows="5" placeholder="Session notes, NPC stats, secrets..." style="width:100%;resize:vertical"></textarea>
+        </div>
+      </section>
+
+      <section class="sidebar-section" data-collapse-id="combat">
+        <h3>Combat Tracker</h3>
+        <div id="combat-panel"></div>
+      </section>
+
+    </aside>
+
+    <div class="resize-handle" id="resizer-left" title="Drag to resize"></div>
+
+    <!-- ── CANVAS AREA ───────────────────────────────────────────────────── -->
+    <main class="canvas-area">
+      <div class="canvas-container">
+        <canvas id="vtt-canvas"></canvas>
+      </div>
+    </main>
+
+    <div class="resize-handle" id="resizer-right" title="Drag to resize"></div>
+
+    <!-- ── RIGHT PANEL: DICE + LOG + CHAT ──────────────────────────────────── -->
+    <aside class="right-panel">
+      <section class="sidebar-section" data-collapse-id="dice-roller">
+        <h3>Dice Roller</h3>
+        <div class="dice-buttons">
+          <button class="btn btn-die" data-die="d4">d4</button>
+          <button class="btn btn-die" data-die="d6">d6</button>
+          <button class="btn btn-die" data-die="d8">d8</button>
+          <button class="btn btn-die" data-die="d10">d10</button>
+          <button class="btn btn-die" data-die="d12">d12</button>
+          <button class="btn btn-die" data-die="d20">d20</button>
+          <button class="btn btn-die" data-die="d100">d100</button>
+        </div>
+        <div class="dice-expr-row">
+          <input id="dice-expr" type="text" placeholder="2d6+3" />
+          <button id="btn-roll" class="btn btn-primary btn-sm">Roll</button>
+        </div>
+      </section>
+      <section class="sidebar-section roll-log-section" data-collapse-id="roll-log">
+        <h3>Roll Log</h3>
+        <ul id="roll-log" class="roll-log"></ul>
+        <button id="btn-roll-log-clear" class="btn btn-sm" style="margin-top:.4rem;width:100%">🗑 Clear Log</button>
+      </section>
+      <!-- Dice Macros -->
+      <section class="sidebar-section" data-collapse-id="dice-macros">
+        <h3>🔖 Macros</h3>
+        <div id="dice-macros-list" class="dice-macros-list"></div>
+        <div style="display:flex;gap:.3rem;margin-top:.4rem;align-items:center">
+          <input id="dice-macro-label" type="text" maxlength="16" placeholder="Label" style="width:72px" />
+          <input id="dice-macro-expr" type="text" maxlength="32" placeholder="2d6+3" style="flex:1" />
+          <button id="btn-dice-macro-add" class="btn btn-sm">+</button>
+        </div>
+        <div id="dice-macro-error" class="error-msg hidden"></div>
+      </section>
+      <!-- Chat -->
+      <section class="sidebar-section chat-section" data-collapse-id="chat">
+        <h3>Chat</h3>
+        <ul id="chat-log" class="chat-log"></ul>
+        <div class="chat-input-row">
+          <select id="chat-whisper" title="Send to...">
+            <option value="__all__">Table</option>
+          </select>
+          <input id="chat-input" type="text" maxlength="500" placeholder="Say something..." />
+          <button id="btn-chat-send" class="btn btn-primary btn-sm">Send</button>
+        </div>
+      </section>
+    </aside>
+
+  </div>
+</div>
+
+<script src="/js/resizer.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/canvas.js"></script>
+<script src="/js/dice.js"></script>
+<script src="/js/combat.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/campaigns.js"></script>
+<script src="/js/charbuilder.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
+
